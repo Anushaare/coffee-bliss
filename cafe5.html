@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coffee Bliss</title>
+<style>
+body {margin:0; font-family:Arial,sans-serif; background:#f3f1ed; overflow-x:hidden;}
+
+/* --- Animation --- */
+.intro {position:fixed; width:100%; height:100vh; background:#2b1b14; display:flex; justify-content:center; align-items:center; z-index:100;}
+.cup {width:120px; height:80px; border:5px solid white; border-radius:0 0 20px 20px; position:relative;}
+.steam {width:8px; height:40px; background:white; position:absolute; top:-50px; border-radius:10px; opacity:0; animation:steam 2s infinite;}
+.s1 {left:20px;}
+.s2 {left:50px; animation-delay:0.5s;}
+.s3 {left:80px; animation-delay:1s;}
+@keyframes steam {0%{transform:translateY(0);opacity:0;}50%{opacity:0.6;}100%{transform:translateY(-40px);opacity:0;}}
+
+/* --- Buttons --- */
+.button-container {display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); flex-direction:column; align-items:center; z-index:50;}
+.button-container button {margin:10px; padding:12px 40px; border:none; border-radius:5px; background:#6f4e37; color:white; cursor:pointer; font-size:18px;}
+
+/* --- Forms --- */
+.form-container {display:none; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); flex-direction:column; align-items:center; background:#3e2723; padding:40px; border-radius:10px; color:white; width:300px; z-index:60;}
+.form-container input {margin:10px 0; padding:10px; width:100%; border-radius:5px; border:none;}
+.form-container button {padding:10px 20px; margin-top:10px; border:none; border-radius:5px; background:#6f4e37; color:white; cursor:pointer;}
+
+/* --- Back Button --- */
+#backBtn {display:none; position:absolute; top:20px; left:20px; padding:10px 20px; border:none; border-radius:5px; background:#3e2723; color:white; cursor:pointer; z-index:70;}
+
+/* --- Top Bar --- */
+.top-bar {display:none; justify-content:space-between; align-items:center; padding:10px 30px; background:#6f4e37; color:white; position:sticky; top:0; z-index:50;}
+.profile-container img {width:50px; height:50px; border-radius:50%; cursor:pointer;}
+.search-bar {flex:1; margin-left:50px;}
+.search-bar input {width:100%; padding:8px 12px; border-radius:5px; border:none;}
+
+/* --- Categories --- */
+.category-tabs {display:none; justify-content:center; margin:20px 0;}
+.category-tabs button {margin:0 10px; padding:10px 20px; border-radius:5px; border:none; background:#6f4e37; color:white; cursor:pointer;}
+.category-tabs button.active {background:#3e2723;}
+
+/* --- Items --- */
+.items-container {display:flex; flex-wrap:wrap; gap:20px; justify-content:center; margin-bottom:50px;}
+.item-card {background:white; width:180px; padding:10px; border-radius:10px; text-align:center; transition:transform 0.3s, box-shadow 0.3s;}
+.item-card img {width:100%; border-radius:10px;}
+.item-card:hover {transform:scale(1.1); box-shadow:0 5px 15px #888;}
+.item-card button {margin-top:5px; padding:5px 10px; border:none; border-radius:5px; cursor:pointer; background:#6f4e37; color:white;}
+</style>
+</head>
+<body>
+
+<!-- Animation -->
+<div class="intro">
+  <div class="cup">
+    <div class="steam s1"></div>
+    <div class="steam s2"></div>
+    <div class="steam s3"></div>
+  </div>
+</div>
+
+<!-- Buttons -->
+<div class="button-container">
+  <button id="loginBtn">Login</button>
+  <button id="signupBtn">Sign Up</button>
+</div>
+
+<!-- Login Form -->
+<div class="form-container" id="loginForm">
+  <h2>Login</h2>
+  <input type="email" id="loginEmail" placeholder="Email">
+  <input type="password" id="loginPassword" placeholder="Password">
+  <button id="loginSubmit">Login</button>
+  <button id="loginBack">Back</button>
+</div>
+
+<!-- Signup Form -->
+<div class="form-container" id="signupForm">
+  <h2>Sign Up</h2>
+  <input type="text" id="signupUsername" placeholder="Username">
+  <input type="email" id="signupEmail" placeholder="Email">
+  <input type="password" id="signupPassword" placeholder="Password">
+  <button id="signupSubmit">Sign Up</button>
+  <button id="signupBack">Back</button>
+</div>
+
+<!-- Back Button -->
+<button id="backBtn">← Back</button>
+
+<!-- Top Bar -->
+<div class="top-bar" id="topBar">
+  <div class="profile-container">
+    <img id="profilePic" src="https://via.placeholder.com/50" alt="Profile Picture">
+  </div>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search items...">
+  </div>
+</div>
+
+<!-- Categories -->
+<div class="category-tabs" id="categoryTabs">
+  <button onclick="renderCategory('coffee')" class="active">Coffee</button>
+  <button onclick="renderCategory('tea')">Tea</button>
+  <button onclick="renderCategory('mojito')">Mojito</button>
+  <button onclick="renderCategory('icecream')">Ice Creams</button>
+</div>
+
+<!-- Items -->
+<div class="items-container" id="itemsContainer"></div>
+
+<script>
+// --- Animation ---
+setTimeout(()=>{
+  document.querySelector('.intro').style.display='none';
+  document.querySelector('.button-container').style.display='flex';
+},4000);
+
+let users = JSON.parse(localStorage.getItem("users") || "[]");
+let currentUser = null;
+let historyStack = [];
+
+function pushHistory(state){ historyStack.push(JSON.stringify(state)); }
+function popHistory(){ if(historyStack.length>0) return JSON.parse(historyStack.pop()); return null; }
+
+const backBtn = document.getElementById("backBtn");
+
+// --- Show Login / Signup ---
+document.getElementById('loginBtn').addEventListener('click', ()=>{
+  pushHistory({screen:'buttons'});
+  document.querySelector('.button-container').style.display='none';
+  document.getElementById('loginForm').style.display='flex';
+  backBtn.style.display='inline-block';
+});
+document.getElementById('signupBtn').addEventListener('click', ()=>{
+  pushHistory({screen:'buttons'});
+  document.querySelector('.button-container').style.display='none';
+  document.getElementById('signupForm').style.display='flex';
+  backBtn.style.display='inline-block';
+});
+
+// --- Back Button ---
+backBtn.addEventListener('click',()=>{
+  const prev = popHistory();
+  if(!prev) return;
+  document.getElementById('loginForm').style.display='none';
+  document.getElementById('signupForm').style.display='none';
+  document.getElementById('topBar').style.display='none';
+  document.getElementById('categoryTabs').style.display='none';
+  document.getElementById('itemsContainer').style.display='none';
+  if(prev.screen==='buttons') document.querySelector('.button-container').style.display='flex';
+  if(prev.screen==='home') showHomePage();
+});
+
+// --- Signup/Login ---
+document.getElementById('signupSubmit').addEventListener('click', ()=>{
+  const u=document.getElementById('signupUsername').value.trim();
+  const e=document.getElementById('signupEmail').value.trim();
+  const p=document.getElementById('signupPassword').value;
+  if(!e.endsWith("@gmail.com")){ alert("Email must be Gmail"); return; }
+  if(p.length<6){ alert("Password must be 6+ chars"); return; }
+  if(users.some(user=>user.email===e)){ alert("Email already registered"); return; }
+  users.push({username:u,email:e,password:p});
+  localStorage.setItem("users",JSON.stringify(users));
+  alert("Signup successful! Login now.");
+  document.getElementById('signupForm').style.display='none';
+  document.querySelector('.button-container').style.display='flex';
+});
+document.getElementById('loginSubmit').addEventListener('click', ()=>{
+  const e=document.getElementById('loginEmail').value.trim();
+  const p=document.getElementById('loginPassword').value;
+  const user=users.find(u=>u.email===e && u.password===p);
+  if(!user){ alert("Invalid credentials"); return; }
+  currentUser=user;
+  alert("Login successful! Welcome "+user.username);
+  document.getElementById('loginForm').style.display='none';
+  document.querySelector('.button-container').style.display='none';
+  pushHistory({screen:'home'});
+  showHomePage();
+});
+
+// --- Home Page ---
+let wishlistItems = [];
+let cartItems = [];
+let ordersItems = [];
+
+function showHomePage(){
+  const topBar=document.getElementById("topBar");
+  const categoryTabs=document.getElementById("categoryTabs");
+  const itemsContainer=document.getElementById("itemsContainer");
+
+  topBar.style.display="flex";
+  categoryTabs.style.display="flex";
+  itemsContainer.style.display="flex";
+
+  const itemsData={
+    coffee:[
+      {name:"Espresso",price:"50",img:"https://via.placeholder.com/150"},
+      {name:"Cappuccino",price:"80",img:"https://via.placeholder.com/150"}
+    ],
+    tea:[
+      {name:"Green Tea",price:"40",img:"https://via.placeholder.com/150"},
+      {name:"Masala Tea",price:"30",img:"https://via.placeholder.com/150"}
+    ],
+    mojito:[
+      {name:"Classic Mojito",price:"90",img:"https://via.placeholder.com/150"},
+      {name:"Strawberry Mojito",price:"100",img:"https://via.placeholder.com/150"}
+    ],
+    icecream:[
+      {name:"Vanilla Scoop",price:"60",img:"https://via.placeholder.com/150"},
+      {name:"Chocolate Scoop",price:"70",img:"https://via.placeholder.com/150"}
+    ]
+  };
+
+  window.renderItems = function(category){
+    itemsContainer.innerHTML="";
+    itemsData[category].forEach(item=>{
+      const card=document.createElement("div"); card.className="item-card";
+      const img=document.createElement("img"); img.src=item.img;
+      const name=document.createElement("p"); name.textContent=item.name+" - ₹"+item.price;
+
+      const addBtn=document.createElement("button");
+      addBtn.textContent="Add to Cart";
+      addBtn.addEventListener("click",()=>{
+        alert(item.name+" added to cart");
+        cartItems.push(item);
+      });
+
+      const wishBtn=document.createElement("button");
+      wishBtn.textContent="★";
+      wishBtn.addEventListener("click",()=>{
+        alert(item.name+" added to wishlist");
+        wishlistItems.push(item);
+      });
+
+      const orderBtn = document.createElement("button");
+      orderBtn.textContent="Place Order";
+      orderBtn.addEventListener("click", ()=>{
+        if(cartItems.length === 0){ alert("Cart is empty"); return; }
+        let address = prompt("Enter your delivery address (India only):");
+        if(!address || !address.toLowerCase().includes("india")) {
+          alert("Invalid address! Please enter an address in India.");
+          return;
+        }
+        const orderedItems = cartItems.map(it => ({...it, address}));
+        ordersItems.push(...orderedItems);
+        cartItems = [];
+        alert("Order placed successfully!");
+      });
+
+      card.appendChild(img); card.appendChild(name); card.appendChild(addBtn); card.appendChild(wishBtn); card.appendChild(orderBtn);
+      itemsContainer.appendChild(card);
+    });
+  }
+
+  renderItems("coffee");
+}
+
+// --- Category Buttons ---
+function renderCategory(category){
+  const categoryTabs=document.getElementById("categoryTabs");
+  categoryTabs.querySelectorAll("button").forEach(b=>b.classList.remove("active"));
+  categoryTabs.querySelectorAll("button").forEach(b=>{
+    if(b.textContent.toLowerCase().replace(" ","")===category) b.classList.add("active");
+  });
+  renderItems(category);
+}
+
+// --- Profile Dropdown ---
+const profilePic = document.getElementById("profilePic");
+let profileDropdownVisible = false;
+
+profilePic.addEventListener("click", ()=>{
+  const itemsContainer = document.getElementById("itemsContainer");
+  if(profileDropdownVisible){
+    showHomePage(); 
+    profileDropdownVisible=false;
+  } else {
+    itemsContainer.innerHTML = `
+      <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <button id="ordersBtn">Orders</button>
+        <button id="wishlistBtn">Wishlist</button>
+        <button id="cartBtn">Cart</button>
+        <button id="editBtn">Edit Profile</button>
+      </div>
+    `;
+    profileDropdownVisible=true;
+
+    document.getElementById("ordersBtn").addEventListener("click", ()=>{
+      renderUserItems("Orders", ordersItems);
+    });
+    document.getElementById("wishlistBtn").addEventListener("click", ()=>{
+      renderUserItems("Wishlist", wishlistItems);
+    });
+    document.getElementById("cartBtn").addEventListener("click", ()=>{
+      renderUserItems("Cart", cartItems);
+    });
+    document.getElementById("editBtn").addEventListener("click", ()=>{
+      alert("Edit Profile clicked");
+    });
+  }
+});
+
+function renderUserItems(title, items){
+  const itemsContainer = document.getElementById("itemsContainer");
+  itemsContainer.innerHTML = `<h3 style="text-align:center;">${title}</h3>`;
+  if(items.length === 0){
+    itemsContainer.innerHTML += `<p style="text-align:center;">No items yet</p>`;
+    return;
+  }
+  const container = document.createElement("div");
+  container.style.display="flex";
+  container.style.flexWrap="wrap";
+  container.style.justifyContent="center";
+  container.style.gap="20px";
+
+  items.forEach(item=>{
+    const card = document.createElement("div");
+    card.className="item-card";
+    let html = `<img src="${item.img}"><p>${item.name} - ₹${item.price}</p>`;
+    if(item.address) html += `<p style="font-size:12px;">Address: ${item.address}</p>`;
+    card.innerHTML = html;
+    container.appendChild(card);
+  });
+
+  itemsContainer.appendChild(container);
+}
+</script>
+</body>
+</html>
